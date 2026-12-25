@@ -1,0 +1,45 @@
+name: Build Trimmed Whisper XCFramework (Ferry)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (leave empty to build artifact only)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build trimmed whisper.xcframework
+        run: ./build-xcframework-ferry.sh build-apple-ferry
+      - name: Package zip and checksum
+        run: |
+          mkdir -p dist
+          ZIP_NAME="whisper-ferry-xcframework.zip"
+          if [ -n "${{ inputs.tag }}" ]; then
+            ZIP_NAME="whisper-${{ inputs.tag }}-xcframework.zip"
+          fi
+          (cd build-apple-ferry && zip -r -y "$GITHUB_WORKSPACE/dist/$ZIP_NAME" whisper.xcframework)
+          (cd dist && shasum -a 256 "$ZIP_NAME" > SHA256SUMS)
+          cat dist/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: whisper-ferry-xcframework
+          path: dist/
+      - name: Publish GitHub Release
+        if: inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ inputs.tag }}" \
+            --target "$GITHUB_SHA" \
+            --title "whisper ${{ inputs.tag }}" \
+            --notes "Trimmed whisper.xcframework for Ferry (Whisper-only Metal kernels with deduplicated embedded headers, no Parakeet/CoreML, dead-stripped to whisper_* public API)." \
+            dist/*.zip dist/SHA256SUMS

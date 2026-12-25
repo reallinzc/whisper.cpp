@@ -112,54 +112,82 @@ int ggml_metal_pipeline_max_theads_per_threadgroup(struct ggml_metal_pipeline_wi
 // is a one-line change here (plus adding its source to CMakeLists.txt).
 //   X(suffix, name): name is both the kernels/<name>.metal basename and the
 //   ggml_metallib_<name>_{start,end} embed-symbol stem.
+#define GGML_METAL_HDR_NONE          0u
+#define GGML_METAL_HDR_DEQUANTIZE    (1u << 0)
+#define GGML_METAL_HDR_QUANTIZE      (1u << 1)
+#define GGML_METAL_HDR_FA_COMMON     (1u << 2)
+#define GGML_METAL_HDR_FA_VEC_COMMON (1u << 3)
+
+#ifdef GGML_METAL_WHISPER_ONLY
 #define GGML_METAL_LIBS \
-    X(FA_AUX,          fa_aux)         \
-    X(FA_F16,          fa_f16)         \
-    X(FA_F32,          fa_f32)         \
-    X(FA_Q4_0,         fa_q4_0)        \
-    X(FA_Q4_1,         fa_q4_1)        \
-    X(FA_Q5_0,         fa_q5_0)        \
-    X(FA_Q5_1,         fa_q5_1)        \
-    X(FA_Q8_0,         fa_q8_0)        \
-    X(FA_TENSOR,       fa_tensor)      \
-    X(FA_VEC_F16,      fa_vec_f16)     \
-    X(FA_VEC_F32,      fa_vec_f32)     \
-    X(FA_VEC_Q4_0,     fa_vec_q4_0)    \
-    X(FA_VEC_Q4_1,     fa_vec_q4_1)    \
-    X(FA_VEC_Q5_0,     fa_vec_q5_0)    \
-    X(FA_VEC_Q5_1,     fa_vec_q5_1)    \
-    X(FA_VEC_Q8_0,     fa_vec_q8_0)    \
-    X(MUL_MV,          mul_mv)         \
-    X(MUL_MV_MMA,      mul_mv_mma)     \
-    X(MUL_MM,          mul_mm)         \
-    X(MUL_MM_TENSOR,   mul_mm_tensor)  \
-    X(QUANTIZE,        quantize)       \
-    X(SOFTMAX,         softmax)        \
-    X(NORM,            norm)           \
-    X(UNARY,           unary)          \
-    X(BINBCAST,        binbcast)       \
-    X(REDUCE,          reduce)         \
-    X(TRI,             tri)            \
-    X(SSM,             ssm)            \
-    X(WKV,             wkv)            \
-    X(GATED_DELTA_NET, gated_delta_net)\
-    X(SOLVE_TRI,       solve_tri)      \
-    X(ROPE,            rope)           \
-    X(CONV,            conv)           \
-    X(UPSCALE,         upscale)        \
-    X(ARGSORT,         argsort)        \
-    X(POOL,            pool)           \
-    X(MISC,            misc)
+    X(FA_AUX,          fa_aux,          GGML_METAL_HDR_DEQUANTIZE)                               \
+    X(FA_F16,          fa_f16,          GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_FA_COMMON)    \
+    X(FA_F32,          fa_f32,          GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_FA_COMMON)    \
+    X(FA_TENSOR,       fa_tensor,       GGML_METAL_HDR_NONE)                                     \
+    X(FA_VEC_F16,      fa_vec_f16,      GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_FA_VEC_COMMON)\
+    X(FA_VEC_F32,      fa_vec_f32,      GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_FA_VEC_COMMON)\
+    X(MUL_MV,          mul_mv,          GGML_METAL_HDR_DEQUANTIZE)                               \
+    X(MUL_MV_MMA,      mul_mv_mma,      GGML_METAL_HDR_DEQUANTIZE)                               \
+    X(MUL_MM,          mul_mm,          GGML_METAL_HDR_DEQUANTIZE)                               \
+    X(MUL_MM_TENSOR,   mul_mm_tensor,   GGML_METAL_HDR_DEQUANTIZE)                               \
+    X(QUANTIZE,        quantize,        GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_QUANTIZE)     \
+    X(SOFTMAX,         softmax,         GGML_METAL_HDR_NONE)                                     \
+    X(NORM,            norm,            GGML_METAL_HDR_NONE)                                     \
+    X(UNARY,           unary,           GGML_METAL_HDR_NONE)                                     \
+    X(BINBCAST,        binbcast,        GGML_METAL_HDR_NONE)                                     \
+    X(REDUCE,          reduce,          GGML_METAL_HDR_NONE)                                     \
+    X(CONV,            conv,            GGML_METAL_HDR_NONE)                                     \
+    X(MISC,            misc,            GGML_METAL_HDR_NONE)
+#else
+#define GGML_METAL_LIBS \
+    X(FA_AUX,          fa_aux,          GGML_METAL_HDR_DEQUANTIZE)                               \
+    X(FA_F16,          fa_f16,          GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_FA_COMMON)    \
+    X(FA_F32,          fa_f32,          GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_FA_COMMON)    \
+    X(FA_Q4_0,         fa_q4_0,         GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_FA_COMMON)    \
+    X(FA_Q4_1,         fa_q4_1,         GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_FA_COMMON)    \
+    X(FA_Q5_0,         fa_q5_0,         GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_FA_COMMON)    \
+    X(FA_Q5_1,         fa_q5_1,         GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_FA_COMMON)    \
+    X(FA_Q8_0,         fa_q8_0,         GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_FA_COMMON)    \
+    X(FA_TENSOR,       fa_tensor,       GGML_METAL_HDR_NONE)                                     \
+    X(FA_VEC_F16,      fa_vec_f16,      GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_FA_VEC_COMMON)\
+    X(FA_VEC_F32,      fa_vec_f32,      GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_FA_VEC_COMMON)\
+    X(FA_VEC_Q4_0,     fa_vec_q4_0,     GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_FA_VEC_COMMON)\
+    X(FA_VEC_Q4_1,     fa_vec_q4_1,     GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_FA_VEC_COMMON)\
+    X(FA_VEC_Q5_0,     fa_vec_q5_0,     GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_FA_VEC_COMMON)\
+    X(FA_VEC_Q5_1,     fa_vec_q5_1,     GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_FA_VEC_COMMON)\
+    X(FA_VEC_Q8_0,     fa_vec_q8_0,     GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_FA_VEC_COMMON)\
+    X(MUL_MV,          mul_mv,          GGML_METAL_HDR_DEQUANTIZE)                               \
+    X(MUL_MV_MMA,      mul_mv_mma,      GGML_METAL_HDR_DEQUANTIZE)                               \
+    X(MUL_MM,          mul_mm,          GGML_METAL_HDR_DEQUANTIZE)                               \
+    X(MUL_MM_TENSOR,   mul_mm_tensor,   GGML_METAL_HDR_DEQUANTIZE)                               \
+    X(QUANTIZE,        quantize,        GGML_METAL_HDR_DEQUANTIZE | GGML_METAL_HDR_QUANTIZE)     \
+    X(SOFTMAX,         softmax,         GGML_METAL_HDR_NONE)                                     \
+    X(NORM,            norm,            GGML_METAL_HDR_NONE)                                     \
+    X(UNARY,           unary,           GGML_METAL_HDR_NONE)                                     \
+    X(BINBCAST,        binbcast,        GGML_METAL_HDR_NONE)                                     \
+    X(REDUCE,          reduce,          GGML_METAL_HDR_NONE)                                     \
+    X(TRI,             tri,             GGML_METAL_HDR_NONE)                                     \
+    X(SSM,             ssm,             GGML_METAL_HDR_NONE)                                     \
+    X(WKV,             wkv,             GGML_METAL_HDR_NONE)                                     \
+    X(GATED_DELTA_NET, gated_delta_net, GGML_METAL_HDR_NONE)                                     \
+    X(SOLVE_TRI,       solve_tri,       GGML_METAL_HDR_NONE)                                     \
+    X(ROPE,            rope,            GGML_METAL_HDR_NONE)                                     \
+    X(CONV,            conv,            GGML_METAL_HDR_NONE)                                     \
+    X(UPSCALE,         upscale,         GGML_METAL_HDR_NONE)                                     \
+    X(ARGSORT,         argsort,         GGML_METAL_HDR_NONE)                                     \
+    X(POOL,            pool,            GGML_METAL_HDR_NONE)                                     \
+    X(MISC,            misc,            GGML_METAL_HDR_NONE)
+#endif
 
 enum ggml_metal_lib_kind {
-#define X(e, s) GGML_METAL_LIB_##e,
+#define X(e, s, h) GGML_METAL_LIB_##e,
     GGML_METAL_LIBS
 #undef X
     GGML_METAL_LIB_COUNT,
 };
 
 static const char * const k_lib_names[GGML_METAL_LIB_COUNT] = {
-#define X(e, s) [GGML_METAL_LIB_##e] = #s,
+#define X(e, s, h) [GGML_METAL_LIB_##e] = #s,
     GGML_METAL_LIBS
 #undef X
 };
@@ -472,18 +500,29 @@ ggml_metal_library_t ggml_metal_library_init(ggml_metal_device_t dev) {
 #if GGML_METAL_EMBED_LIBRARY
     GGML_LOG_INFO("%s: using embedded metal library\n", __func__);
 
-    // start/end symbols emitted by CMake (see CMakeLists.txt), one pair per kind
-#define X(e, s) extern const char ggml_metallib_##s##_start[]; extern const char ggml_metallib_##s##_end[];
+    // start/end symbols emitted by CMake (see CMakeLists.txt), deduplicated headers + per-kind kernels
+    extern const char ggml_metallib_hdr_common_start[];        extern const char ggml_metallib_hdr_common_end[];
+    extern const char ggml_metallib_hdr_dequantize_start[];    extern const char ggml_metallib_hdr_dequantize_end[];
+    extern const char ggml_metallib_hdr_quantize_start[];      extern const char ggml_metallib_hdr_quantize_end[];
+    extern const char ggml_metallib_hdr_fa_common_start[];     extern const char ggml_metallib_hdr_fa_common_end[];
+    extern const char ggml_metallib_hdr_fa_vec_common_start[]; extern const char ggml_metallib_hdr_fa_vec_common_end[];
+
+#define X(e, s, h) extern const char ggml_metallib_##s##_start[]; extern const char ggml_metallib_##s##_end[];
     GGML_METAL_LIBS
 #undef X
 
     static const char * const lib_start[GGML_METAL_LIB_COUNT] = {
-#define X(e, s) [GGML_METAL_LIB_##e] = ggml_metallib_##s##_start,
+#define X(e, s, h) [GGML_METAL_LIB_##e] = ggml_metallib_##s##_start,
     GGML_METAL_LIBS
 #undef X
     };
     static const char * const lib_end[GGML_METAL_LIB_COUNT] = {
-#define X(e, s) [GGML_METAL_LIB_##e] = ggml_metallib_##s##_end,
+#define X(e, s, h) [GGML_METAL_LIB_##e] = ggml_metallib_##s##_end,
+    GGML_METAL_LIBS
+#undef X
+    };
+    static const unsigned k_lib_hdrs[GGML_METAL_LIB_COUNT] = {
+#define X(e, s, h) [GGML_METAL_LIB_##e] = (h),
     GGML_METAL_LIBS
 #undef X
     };
@@ -491,9 +530,33 @@ ggml_metal_library_t ggml_metal_library_init(ggml_metal_device_t dev) {
     const bool ok = ggml_metal_library_compile_all(res, device, prep,
         ^NSString * (int kind, NSError ** err) {
             (void) err;
-            return [[NSString alloc] initWithBytes:lib_start[kind]
-                                            length:(lib_end[kind] - lib_start[kind])
-                                          encoding:NSUTF8StringEncoding];
+            const unsigned hdrs = k_lib_hdrs[kind];
+            NSMutableString * src = [[NSMutableString alloc] initWithCapacity:256 * 1024];
+            void (^appendChunk)(const char *, const char *) = ^(const char * start, const char * end) {
+                NSString * chunk = [[NSString alloc] initWithBytes:start
+                                                            length:(end - start)
+                                                          encoding:NSUTF8StringEncoding];
+                if (chunk) {
+                    [src appendString:chunk];
+                    [src appendString:@"\n"];
+                    [chunk release];
+                }
+            };
+            appendChunk(ggml_metallib_hdr_common_start, ggml_metallib_hdr_common_end);
+            if (hdrs & GGML_METAL_HDR_DEQUANTIZE) {
+                appendChunk(ggml_metallib_hdr_dequantize_start, ggml_metallib_hdr_dequantize_end);
+            }
+            if (hdrs & GGML_METAL_HDR_QUANTIZE) {
+                appendChunk(ggml_metallib_hdr_quantize_start, ggml_metallib_hdr_quantize_end);
+            }
+            if (hdrs & GGML_METAL_HDR_FA_COMMON) {
+                appendChunk(ggml_metallib_hdr_fa_common_start, ggml_metallib_hdr_fa_common_end);
+            }
+            if (hdrs & GGML_METAL_HDR_FA_VEC_COMMON) {
+                appendChunk(ggml_metallib_hdr_fa_vec_common_start, ggml_metallib_hdr_fa_vec_common_end);
+            }
+            appendChunk(lib_start[kind], lib_end[kind]);
+            return src;
         }, "embedded data");
 
     if (!ok) {
